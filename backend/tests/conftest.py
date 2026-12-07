@@ -6,6 +6,8 @@ import pytest
 from sqlalchemy.engine import URL
 
 from support import migrate, scratch_database, unreachable_reason
+from threx.core.config import get_settings
+from threx.persistence.db import get_engine, get_session_factory
 
 
 @cache
@@ -37,3 +39,18 @@ def migrated_db(scratch_db: URL) -> URL:
     """A scratch database migrated to head."""
     migrate(scratch_db)
     return scratch_db
+
+
+def _clear_app_caches() -> None:
+    for cached in (get_settings, get_engine, get_session_factory):
+        cached.cache_clear()
+
+
+@pytest.fixture
+def app_db(migrated_db: URL, monkeypatch: pytest.MonkeyPatch) -> Iterator[URL]:
+    """Point the application settings at the migrated scratch database."""
+    monkeypatch.setenv("THREX_DATABASE_URL", migrated_db.render_as_string(hide_password=False))
+    _clear_app_caches()
+    yield migrated_db
+    get_engine().dispose()
+    _clear_app_caches()
