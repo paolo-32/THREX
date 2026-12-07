@@ -9,6 +9,8 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="THREX_", env_file=".env", extra="ignore")
 
     database_url: str = "postgresql+psycopg://threx:threx@localhost:5432/threx"
+    # Name of the actor every request acts as (ADR-017). Switch to `admin` when needed.
+    local_actor: str = "local"
 
 
 @lru_cache
