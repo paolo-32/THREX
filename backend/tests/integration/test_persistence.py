@@ -1,26 +1,8 @@
-from collections.abc import Iterator
-
 import pytest
 from sqlalchemy import text
 from sqlalchemy.engine import URL
 
-from threx.core.config import get_settings
-from threx.persistence.db import get_engine, get_session, get_session_factory
-
-
-def _clear_caches() -> None:
-    for cached in (get_settings, get_engine, get_session_factory):
-        cached.cache_clear()
-
-
-@pytest.fixture
-def app_db(migrated_db: URL, monkeypatch: pytest.MonkeyPatch) -> Iterator[URL]:
-    """Point the application settings at the scratch database."""
-    monkeypatch.setenv("THREX_DATABASE_URL", migrated_db.render_as_string(hide_password=False))
-    _clear_caches()
-    yield migrated_db
-    get_engine().dispose()
-    _clear_caches()
+from threx.persistence.db import get_engine, get_session
 
 
 @pytest.mark.db
