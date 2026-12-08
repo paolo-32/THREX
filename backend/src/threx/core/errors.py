@@ -28,6 +28,18 @@ class Forbidden(DomainError):
     message = "You are not allowed to do this."
 
 
+class InvalidInput(DomainError):
+    status_code = 422
+    code = "invalid_input"
+    message = "The input is not valid."
+
+
+class Conflict(DomainError):
+    status_code = 409
+    code = "conflict"
+    message = "This conflicts with existing data."
+
+
 def _handle_domain_error(_: Request, exc: Exception) -> JSONResponse:
     assert isinstance(exc, DomainError)
     return JSONResponse(
