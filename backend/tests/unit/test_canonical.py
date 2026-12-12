@@ -67,3 +67,52 @@ def test_real_differences_change_the_hash(one: dict, other: dict):
 def test_unsupported_input_is_rejected(payload: dict):
     with pytest.raises(InvalidInput):
         canonical_payload(payload)
+
+
+# --- hashes that must never change ------------------------------------------
+
+
+@pytest.mark.parametrize("flag", [False, True])
+def test_flat_hashes_are_pinned_whether_or_not_nesting_is_allowed(
+    flag: bool, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.setattr("threx.evidence.canonical.ALLOW_NESTED", flag)
+
+    assert (
+        _hash({"id": "1", "name": "Acme"})
+        == hashlib.sha256(b'{"id":"1","name":"Acme"}').hexdigest()
+    )
+    assert (
+        _hash({"c": "", "b": "\u00e9", "a": 1, "d": True, "e": 1.5})
+        == hashlib.sha256('{"a":1,"b":"\u00e9","c":null,"d":true,"e":1.5}'.encode()).hexdigest()
+    )
+
+
+# --- nested values, once the switch is on ------------------------------------
+
+
+@pytest.fixture
+def nested_allowed(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("threx.evidence.canonical.ALLOW_NESTED", True)
+
+
+def test_nested_values_follow_the_same_rules(nested_allowed: None):
+    one = {"o": {" b ": " x ", "a": ""}, "l": [" y ", {"k": 1}]}
+    other = {"l": ["y", {"k": 1}], "o": {"a": None, "b": "x"}}
+
+    assert canonical_payload(one) == {"o": {"a": None, "b": "x"}, "l": ["y", {"k": 1}]}
+    assert _hash(one) == _hash(other)
+
+
+def test_list_order_matters_and_key_order_does_not(nested_allowed: None):
+    assert _hash({"l": [1, 2]}) != _hash({"l": [2, 1]})
+    assert _hash({"o": {"a": 1, "b": 2}}) == _hash({"o": {"b": 2, "a": 1}})
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [{"o": {"a": float("nan")}}, {"l": [1e20]}, {"o": {"": 1}}, {"l": [{"a": 1, " a ": 2}]}],
+)
+def test_nested_values_are_still_checked(nested_allowed: None, payload: dict):
+    with pytest.raises(InvalidInput):
+        canonical_payload(payload)
