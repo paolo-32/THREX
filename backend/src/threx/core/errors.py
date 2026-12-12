@@ -28,6 +28,12 @@ class Forbidden(DomainError):
     message = "You are not allowed to do this."
 
 
+class NotFound(DomainError):
+    status_code = 404
+    code = "not_found"
+    message = "Not found."
+
+
 class InvalidInput(DomainError):
     status_code = 422
     code = "invalid_input"
