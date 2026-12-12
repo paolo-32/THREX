@@ -20,10 +20,15 @@ type Value = str | int | float | bool | dict[str, Value] | list[Value] | None
 ALLOW_NESTED = False
 
 
-def canonical_string(value: str) -> str:
-    """NFC-normalize and trim. PostgreSQL cannot store NUL or lone surrogates."""
+def ensure_storable(value: str) -> None:
+    """PostgreSQL cannot store NUL or lone surrogates."""
     if any(char == "\x00" or "\ud800" <= char <= "\udfff" for char in value):
         raise InvalidInput("text contains a character that cannot be stored")
+
+
+def canonical_string(value: str) -> str:
+    """NFC-normalize and trim."""
+    ensure_storable(value)
     return unicodedata.normalize("NFC", value).strip()
 
 
