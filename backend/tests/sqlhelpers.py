@@ -72,17 +72,25 @@ def _assertion_with_event(session: Session, subject: UUID, predicate: str, value
     return assertion_id
 
 
-def new_company(session: Session, name: str) -> UUID:
-    """A company with its required initial `name` assertion."""
+def new_entity(session: Session, name: str, entity_type: str = "company") -> UUID:
+    """An entity with its required initial `name` assertion."""
     entity_id = session.execute(
         text(
             "INSERT INTO entity (entity_type, canonical_name, created_by)"
-            " VALUES ('company', :n, :a) RETURNING id"
+            " VALUES (:t, :n, :a) RETURNING id"
         ),
-        {"n": name, "a": _system_actor(session)},
+        {"t": entity_type, "n": name, "a": _system_actor(session)},
     ).scalar_one()
     _assertion_with_event(session, entity_id, "name", name)
     return entity_id
+
+
+def new_company(session: Session, name: str) -> UUID:
+    return new_entity(session, name, "company")
+
+
+def new_port(session: Session, name: str) -> UUID:
+    return new_entity(session, name, "port")
 
 
 def new_attribute_assertion(session: Session, entity_id: UUID, predicate: str, value: str) -> UUID:
