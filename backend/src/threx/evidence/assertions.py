@@ -248,21 +248,23 @@ def replace_with_bounded_copy(
 ) -> Assertion:
     """End an open-ended assertion at `valid_to` without editing it.
 
-    The copy keeps the old assertion's status, confidence, origin and method, carries
-    its active evidence links plus `evidence_ids` as support, and supersedes it
-    (ingestion-contract.md section 6, `when_changed`). All or nothing.
+    The copy keeps the old assertion's confidence, origin and method, carries its active
+    evidence links plus `evidence_ids` as support, and supersedes it
+    (ingestion-contract.md section 6, `when_changed`). It keeps the old status, except
+    that a disputed assertion yields a `proposed` copy, because an assertion cannot be
+    created disputed. All or nothing.
     """
     if not reason.strip():
         raise InvalidInput("a reason is required")
     old = _get(session, assertion_id)
-    if old.status not in ("proposed", "accepted"):
+    if old.status not in ("proposed", "accepted", "disputed"):
         raise Conflict(f"a {old.status} assertion cannot be bounded")
     if old.valid_to is not None:
         raise Conflict("this assertion already has an end")
     new = NewAssertion(
         subject_entity_id=old.subject_entity_id,
         predicate=old.predicate,
-        status=old.status,  # type: ignore[arg-type]
+        status="proposed" if old.status == "disputed" else old.status,  # type: ignore[arg-type]
         confidence=old.confidence,
         origin_type=old.origin_type,  # type: ignore[arg-type]
         method=old.method,
