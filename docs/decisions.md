@@ -1,6 +1,6 @@
 # THREX — Decision log
 
-Version 0.4 · 2026-10-15 · Phase 0 (architecture and specification)
+Version 0.5 · 2026-12-13 · Phase 0 (architecture and specification)
 
 This is the single decision log for THREX. It supersedes the decision list in `CONCEPTUAL.md`.
 
@@ -32,6 +32,7 @@ Statuses: `Proposed`, `Accepted`, `Superseded by ADR-xxx`.
 | 013 | Integrity rules are enforced in the database | Accepted |
 | 014 | Observation idempotency is relative to the latest version | Accepted |
 | 015 | Glasshouse vocabulary and first matcher policy | Accepted |
+| 016 | Sightings record what each run saw | Accepted (reconstructed) |
 | 017 | MVP authentication: a configured local actor | Accepted |
 
 ---
@@ -328,6 +329,26 @@ Statuses: `Proposed`, `Accepted`, `Superseded by ADR-xxx`.
 - Thresholds are policy data, tuned against `ground_truth.csv` without regressing false merges (currently 0).
 
 **Revisit if.** A realistic dataset shows more than a few percent of exact-identifier matches needing individual review; then consider automatic acceptance for verified identifiers (a superseding ADR for ADR-004).
+
+---
+
+## ADR-016 — Sightings record what each run saw
+
+**Status:** Accepted · 2026-10-17 · Resolves OQ-001 · Reconstructed 2026-12-13: the original text was lost, so this entry is rebuilt from `ingestion-contract.md` section 12 and `002_sighting.sql`. The date is the contract's date, and the "Revisit if" line is new. Please review it.
+
+**Context.** Observations are immutable (ADR-008, ADR-011), so "this record was not in the latest import" cannot be a column on an observation, and records that disappear from a source are never deleted (ADR-011). Something per run has to say which observations that run saw.
+
+**Decision.**
+- A `sighting` records that an ingestion run saw an observation: the new observation for a new or changed row, the existing latest observation for an unchanged row. A failed row gets none.
+- Sightings are append-only and unique per `(run, observation)`. The database also requires that the run and the observation belong to the same source, that the run is still `running`, that the observation is the latest version of its record, and that a run sights each record once.
+- The view `record_missing` lists the records of a source configured with `snapshot: full` whose latest observation was sighted in an earlier run but not in the source's latest `succeeded` run. A `partial` or `failed` run is never the reference. A `delta` source gets no report.
+- The report is information only. Nothing is deleted, no assertion changes status, and nothing enters a review queue by itself. An analyst decides what a missing record means (OQ-026).
+
+**Consequences.**
+- Re-importing an unchanged file writes sightings but no observations.
+- Every successfully read row writes one sighting per run, so the table grows with every import.
+
+**Revisit if.** Sighting volume becomes a measurable cost at realistic ingestion scale, or a `delta` source needs a missing-records report.
 
 ---
 

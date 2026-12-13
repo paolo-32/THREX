@@ -1,6 +1,6 @@
 # THREX — Database schema
 
-Version 0.2 · 2026-10-15 · Implements `domain-model.md` v0.3 and ADR-003 to ADR-014
+Version 0.3 · 2026-12-13 · Implements `domain-model.md` v0.4 and ADR-003 to ADR-014 and ADR-016
 
 **Status.** Accepted. Sections 1 to 8 describe the schema as built and tested. Section 9 records the changes to the earlier documents that building it required; they were approved on 2026-10-14 and are folded into `decisions.md` v0.3 (ADR-013, ADR-014), `domain-model.md` v0.3, `open-questions.md`, `glossary.md`, `roadmap.md` and `architecture.md`.
 
@@ -10,6 +10,8 @@ Version 0.2 · 2026-10-15 · Implements `domain-model.md` v0.3 and ADR-003 to AD
 | --- | --- |
 | `001_baseline.sql` | The authoritative DDL: 20 tables, 5 views, 1 lookup function, 31 triggers, all constraints and indexes. |
 | `001_baseline_tests.sql` | 170 checks that try to violate each integrity rule and also check the reason for the failure. |
+| `002_sighting.sql` | Migration 002: the `sighting` table, its triggers and the `record_missing` view (ADR-016). |
+| Alembic revisions `0001` to `0003` | `0001` runs the baseline, `0002` runs `002_sighting.sql`, `0003` seeds the actors `system`, `local` and `admin` (ADR-012, ADR-017). |
 | `database-schema.md` | This document: design, rationale, trigger and index catalogue, and the record of changes it caused. |
 
 Verified against PostgreSQL 16.15 on a fresh database. The tests were also mutation-checked: removing any one guard (twelve were tried, each a different kind) makes at least one test fail, so the tests are not passing vacuously.
@@ -38,7 +40,7 @@ The test script runs in one transaction and rolls back. Run it against a test da
 
 ## 3. Table catalogue
 
-Twenty tables, grouped by owning module (`architecture.md` section 4). "Mutable" lists the columns that may change after insert. For the evidence-graph tables everything else is protected by a trigger; reference-data and workspace tables (`actor`, `entity_type`, `source`, `predicate`, `ingestion_run`, `investigation*`, `finding`) are ordinary editable tables.
+Twenty-one tables (twenty from the baseline, plus `sighting` from migration 002), grouped by owning module (`architecture.md` section 4). "Mutable" lists the columns that may change after insert. For the evidence-graph tables everything else is protected by a trigger; reference-data and workspace tables (`actor`, `entity_type`, `source`, `predicate`, `ingestion_run`, `investigation*`, `finding`) are ordinary editable tables.
 
 | Table | Module | Mutable columns | Notes |
 | --- | --- | --- | --- |
@@ -48,6 +50,7 @@ Twenty tables, grouped by owning module (`architecture.md` section 4). "Mutable"
 | `artifact` | sources | `extraction_status` | Unique on `(source_id, sha256)`. |
 | `ingestion_run` | ingestion | `finished_at`, `status`, `stats` | A running run has no `finished_at`. |
 | `observation` | evidence | none | Unique on `(source_id, external_id, version)` (ADR-014). |
+| `sighting` | ingestion | none | Unique on `(ingestion_run_id, observation_id)`. Added by migration 002 (ADR-016). |
 | `evidence` | evidence | none | Unique on `(observation_id, locator)`. Locator validated in the database. |
 | `entity` | entities | `canonical_name`, `canonical_name_override`, `status`, `merged_into_id`, `updated_at` | `merged_into_id` and the merged state change only through `entity_merge`. |
 | `entity_match` | entities | `status`, `reviewed_by`, `reviewed_at` | Has a `mention` locator (see 9.2). |
@@ -73,6 +76,7 @@ Twenty tables, grouped by owning module (`architecture.md` section 4). "Mutable"
 | `assertion_unsubstantiated` | Assertions with no active `supports` link. |
 | `assertion_conflict` | Pairs of accepted assertions on a single-valued predicate that disagree over overlapping validity, with subjects compared after merge resolution. |
 | `assertion_needs_rereview` | **Provisional.** Live assertions whose supporting evidence sits on a superseded observation with no support on the latest version. Queue semantics are finalized in the ingestion contract. |
+| `record_missing` | Records of a `snapshot: full` source seen in an earlier run but not in the source's latest `succeeded` run, with the last run and time they were seen. Information only. Added by migration 002 (ADR-016). |
 
 The conflict view self-joins assertions and is fine for the Glasshouse fixture. At scale, filter it by entity or materialize it (see `open-questions.md`, OQ-013).
 
@@ -123,6 +127,8 @@ Rules enforced in the database beyond the twelve invariants:
 | `entity_has_name` | `entity` | AFTER INSERT, deferred | Initial name assertion exists. |
 | `assertion_evidence_guard` | `assertion_evidence` | BEFORE INSERT/UPDATE | Links are created active; a withdrawn link never changes. |
 | `finding_needs_support`, `finding_support_keeps_support` | `finding`, `finding_support` | AFTER, deferred | A confirmed finding always has a support link at commit. |
+| `sighting_append_only`, `sighting_no_delete` | `sighting` | BEFORE UPDATE, BEFORE DELETE | Reject every update and every delete (migration 002). |
+| `sighting_guard` | `sighting` | BEFORE INSERT | The run and the observation share a source; the run is `running`; the observation is the latest version of its record; a run sights a record once (migration 002). |
 
 "Deferred" means the check runs at commit (`DEFERRABLE INITIALLY DEFERRED`), so the application can write a record and its event in either order inside one transaction.
 
@@ -150,6 +156,8 @@ Rules enforced in the database beyond the twelve invariants:
 | `assertion (supersedes_id)` partial | Finding successors. |
 | `assertion_evidence (assertion_id, evidence_id)` unique, partial on active | One active link per pair. |
 | `assertion_evidence (evidence_id)` | "Which assertions cite this evidence". |
+| `sighting (ingestion_run_id, observation_id)` unique | One sighting per run and observation. |
+| `sighting (observation_id)` | Which runs saw an observation. |
 | `*_event (parent_id, at)` | History reads. |
 | `investigation (created_by, status)`; partial indexes on item references | "My investigations"; "where is this entity pinned". |
 
@@ -217,6 +225,8 @@ REVOKE DELETE, TRUNCATE ON observation, evidence, artifact, entity, entity_match
   FROM threx_app;
 ```
 
+Migration 002 adds one more, applied outside the migration like the others: `REVOKE DELETE, TRUNCATE ON sighting FROM threx_app;`
+
 Migrations run as a separate owner role. Creating these roles is outside the baseline file.
 
 ## 8. Open questions resolved or raised here
@@ -226,7 +236,7 @@ Migrations run as a separate owner role. Creating these roles is outside the bas
 | OQ-003 | Resolved (ADR-013) | Triggers and privileges enforce immutability and cross-table invariants; the application validates early. |
 | OQ-005 | Resolved | One precision for both bounds; alignment enforced by CHECK. |
 | OQ-011 | Resolved | Investigation items and finding supports store the original ids and resolve through `threx_survivor` at display time. No schema change needed. |
-| OQ-001 | Amended | Its default ("mark the observation as not seen in the latest run") cannot be a column on an immutable observation. It needs a per-run sighting record, to be added with the ingestion contract. The schema leaves room for it. |
+| OQ-001 | Resolved (ADR-016) | Its default ("mark the observation as not seen in the latest run") cannot be a column on an immutable observation. It needs a per-run sighting record, to be added with the ingestion contract. The schema left room for it, and migration 002 adds it (ADR-016). |
 | OQ-016 | Open | How do date-filtered queries treat imprecise validity bounds? Default: filter on stored bounds and flag results with precision other than `day` as approximate. Blocks the graph read model and API contract. |
 | OQ-017 | Open | How is `canonical_name` kept fresh across the module boundary? Default: in-process event emitted by `evidence`, handled in `entities`, same transaction. Blocks the entities module design. |
 
@@ -296,5 +306,4 @@ All of the above were approved on 2026-10-14: ADR-014, ADR-013, changes A to J, 
 - Roles, `can_read_evidence`, investigation privacy: application layer (ADR-012).
 - Graph traversal queries and depth and result limits: graph module, with `api-contract.md`.
 - The initial entity types and predicates beyond `name`: defined by the Glasshouse fixture (`vocabulary.sql`, ADR-015).
-- The per-run sighting table for disappearing records: with the ingestion contract (OQ-001).
 - Materialized conflict and re-review queues: after Milestone 1 measurements.

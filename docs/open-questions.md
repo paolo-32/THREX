@@ -1,6 +1,6 @@
 # THREX — Open questions
 
-Version 0.6 · 2026-11-27
+Version 0.7 · 2026-12-13
 
 Each question has a default assumption, so work can proceed. A default becomes a decision when it is recorded in `decisions.md`. "Blocks" names the deliverable that needs an answer first.
 
@@ -8,7 +8,6 @@ Each question has a default assumption, so work can proceed. A default becomes a
 
 | ID | Question | Default assumption | Blocks |
 | --- | --- | --- | --- |
-| OQ-001 | What happens to a source record that disappears from a later import? | Never delete. Because observations are immutable, record per ingestion run which observations were seen (a sighting record, added with the ingestion contract) and report records unseen in the latest successful run. | Ingestion contract |
 | OQ-002 | What are the exact canonicalization rules for `content_hash` (key order, whitespace, null versus empty, number formatting)? | Canonical JSON: sorted keys, trimmed strings, empty string treated as null for CSV, numbers as given. | Ingestion contract |
 | OQ-004 | What does `confidence` mean? | An ordinal strength of belief by the origin, not a calibrated probability, displayed in bands. Stored as `numeric(4,3)` between 0 and 1. | UI |
 | OQ-008 | Does evidence visibility vary by source? | No. `can_read_evidence` returns true; the hook exists. | API contract |
@@ -24,6 +23,9 @@ Each question has a default assumption, so work can proceed. A default becomes a
 | OQ-021 | What is an assertion's identity, and what happens to confidence on corroboration? | Identity is subject, predicate, object or value, and validity bounds. A corroborating observation adds evidence only; confidence and status do not change. | Evidence module design |
 | OQ-022 | Should a merge cite evidence? `entity_merge` has only a free-text reason. | Reason text cites the observation (for example INC-1). Revisit before the API contract; a `merge_evidence` link table is the likely fix. | API contract |
 | OQ-023 | Are name variants from non-authoritative sources recorded as aliases? | No in the MVP; only the authoritative source (registry) and entity creation write `name` assertions. | Entities module design |
+| OQ-024 | CSV edge cases: second occurrence of an external id in a file, unparseable event time, other encodings. | Fail the row (first occurrence wins) or fail the file for encoding; never guess or coerce. | Ingestion work package |
+| OQ-025 | How are runs left `running` by a crash closed? | An explicit admin operation after a threshold (default one hour). No background process in the MVP. | Ingestion work package |
+| OQ-026 | Should a missing record trigger any automatic action? | No. The report is information only; analysts decide. | Ingestion work package |
 
 ## Resolved
 
@@ -36,3 +38,4 @@ Each question has a default assumption, so work can proceed. A default becomes a
 | OQ-010 | Are events typed entities or their own table? | Typed entities with attribute assertions (shipments). | ADR-015 |
 | OQ-015 | What exact signals does the first matcher use and how are thresholds set? | Identifier equality, normalized-name equality, trigram at or above 0.50, hard negative on differing identifiers; no automatic acceptance. | ADR-015 |
 | OQ-007 | How does the MVP authenticate? | The actor named by `THREX_LOCAL_ACTOR` (default `local`), looked up on every request; no header or parameter can select it; unknown name gives 401. | ADR-017 |
+| OQ-001 | What happens to a source record that disappears from a later import? | Never deleted. A sighting records which observations each run saw, and a report lists the records of a full-snapshot source not seen in its latest succeeded run. Information only. | ADR-016, `ingestion-contract.md` section 12 |

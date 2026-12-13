@@ -1,6 +1,6 @@
 # THREX — Roadmap
 
-Version 0.4 · 2026-10-15
+Version 0.5 · 2026-12-13
 
 Milestone 1 is the Glasshouse vertical slice: a complete, trustworthy path from raw input to an inspectable finding. It does not require AI, a sophisticated dashboard, or a dedicated graph database.
 
@@ -8,13 +8,13 @@ Milestone 1 is the Glasshouse vertical slice: a complete, trustworthy path from 
 
 | Deliverable | Status |
 | --- | --- |
-| `decisions.md` (ADR-001 to 015) | Drafted |
+| `decisions.md` (ADR-001 to 017) | Drafted |
 | `domain-model.md`, `glossary.md` | Drafted |
 | `architecture.md` | Drafted |
 | `open-questions.md` | Drafted |
 | `database-schema.md`, `001_baseline.sql`, `001_baseline_tests.sql` | Drafted; verified on PostgreSQL 16 (170 checks) |
 | `glasshouse-fixture.md`, `sample_data/glasshouse/`, `vocabulary.sql`, `validate_fixture.py` | Drafted; verified on PostgreSQL 16 (98 checks) |
-| Ingestion contract (canonicalization, hashing, connector mapping, failure handling) | Next |
+| Ingestion contract (canonicalization, hashing, connector mapping, failure handling) | Drafted (v0.2); migration 002 implements section 12 |
 
 Exit criteria: the deliverables above are accepted, and every blocking open question for the schema, fixture, and ingestion contract is resolved or has an accepted default recorded in an ADR.
 

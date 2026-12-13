@@ -1,6 +1,6 @@
 # THREX — Glossary
 
-Version 0.3 · 2026-10-15
+Version 0.4 · 2026-12-13
 
 Use these terms exactly in docs, code, API names, and conversation. Avoid loose substitutes ("record", "node", "edge", "link", "fact") unless they appear in the table below as defined terms.
 
@@ -34,6 +34,7 @@ Use these terms exactly in docs, code, API names, and conversation. Avoid loose 
 | **Provenance chain** | Source → (Artifact) → Observation → Evidence → Assertion. |
 | **Recorded at** | When THREX recorded an assertion. Distinct from when it was true. |
 | **Relationship** | An assertion whose object is another entity. |
+| **Sighting** | A record that an ingestion run saw an observation. One per successfully read row of a run; append-only. The basis of the missing-records report. |
 | **Source** | The configured origin of imported information (a CSV export, an API, a database). |
 | **Source event time** | The time a source states for the event a record describes. Nullable. Distinct from ingestion time. |
 | **Supersede** | To replace a record with a corrected one that points back to it. The old record is kept and marked `superseded`. |

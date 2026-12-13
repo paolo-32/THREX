@@ -1,6 +1,6 @@
 # THREX — Domain model
 
-Version 0.3 · 2026-10-15 · Implements ADR-003 to ADR-014 (see `decisions.md`)
+Version 0.4 · 2026-12-13 · Implements ADR-003 to ADR-014 and ADR-016 (see `decisions.md`)
 
 This document defines the conceptual model. `database-schema.md` and `001_baseline.sql` translate it into tables, keys, constraints, and indexes; the SQL is the authoritative DDL. Where this document and `decisions.md` disagree, `decisions.md` wins.
 
@@ -25,9 +25,9 @@ Source ──► (Artifact) ──► Observation ──► Evidence ──► A
 
 An observation is linked to a canonical entity through an **entity match**. An assertion is linked to evidence through **assertion_evidence**. No link in the chain is implicit.
 
-## 3. Object catalog (20 tables)
+## 3. Object catalog (21 tables)
 
-Common conventions: `id` is a UUID primary key; `created_by` / `reviewed_by` / `actor_id` reference `actor`; timestamps are UTC `timestamptz`. "Immutable" means no UPDATE of any column after insert, except where stated. Every table that records a write carries the actor who made it. Reference data managed by migrations (`predicate`, `entity_type`) is exempt, and an observation is attributed through `ingestion_run.started_by`.
+Common conventions: `id` is a UUID primary key; `created_by` / `reviewed_by` / `actor_id` reference `actor`; timestamps are UTC `timestamptz`. "Immutable" means no UPDATE of any column after insert, except where stated. Every table that records a write carries the actor who made it. Reference data managed by migrations (`predicate`, `entity_type`) is exempt, and an observation or a sighting is attributed through `ingestion_run.started_by`.
 
 ### 3.1 Identity
 
@@ -88,6 +88,16 @@ Common conventions: `id` is a UUID primary key; `created_by` / `reviewed_by` / `
 | `ingestion_run_id` | the run that first ingested it |
 
 Unique: `(source_id, external_id, version)`. `content_hash` is indexed but not unique, because a record may return to earlier content (ADR-014). The version chain is the idempotency key: an incoming record is compared with the latest version only.
+
+**sighting** — a record that an ingestion run saw an observation (ADR-016). Append-only.
+
+| Field | Notes |
+| --- | --- |
+| `id` | |
+| `ingestion_run_id`, `observation_id` | unique together; the run and the observation belong to the same source |
+| `seen_at` | |
+
+A run writes one sighting for every row it read successfully: of the new observation for a new or changed row, of the existing latest observation for an unchanged row. Failed rows get none. A sighting can only be added while the run is `running`, only for the latest version of a record, and once per record per run. Like an observation, a sighting is attributed through `ingestion_run.started_by`.
 
 ### 3.3 Evidence
 
@@ -237,6 +247,8 @@ erDiagram
     SOURCE ||--o{ OBSERVATION : provides
     ARTIFACT ||--o{ OBSERVATION : extracted_into
     INGESTION_RUN ||--o{ OBSERVATION : first_ingested
+    INGESTION_RUN ||--o{ SIGHTING : saw
+    OBSERVATION ||--o{ SIGHTING : seen_in
     OBSERVATION ||--o{ EVIDENCE : source_of
     OBSERVATION ||--o{ ENTITY_MATCH : proposes
     ENTITY ||--o{ ENTITY_MATCH : candidate
@@ -332,6 +344,8 @@ These are the data-integrity rules the automated tests must cover.
 **Unsubstantiated.** An assertion with no active (non-withdrawn) `supports` row in `assertion_evidence`.
 
 **Conflict.** Two accepted assertions on the same subject and a `single`-cardinality predicate with different values and overlapping validity.
+
+**Missing record.** A record of a source configured with `snapshot: full` whose latest observation was sighted in an earlier run but not in the source's latest `succeeded` run (the `record_missing` view, ADR-016). Information only: it changes no status.
 
 ## 9. Temporal semantics
 
