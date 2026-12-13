@@ -1,6 +1,6 @@
 # THREX — Decision log
 
-Version 0.5 · 2026-12-13 · Phase 0 (architecture and specification)
+Version 0.6 · 2026-12-13 · Phase 0 (architecture and specification)
 
 This is the single decision log for THREX. It supersedes the decision list in `CONCEPTUAL.md`.
 
@@ -34,6 +34,9 @@ Statuses: `Proposed`, `Accepted`, `Superseded by ADR-xxx`.
 | 015 | Glasshouse vocabulary and first matcher policy | Accepted |
 | 016 | Sightings record what each run saw | Accepted (reconstructed) |
 | 017 | MVP authentication: a configured local actor | Accepted |
+| 018 | Canonical form and content hash | Accepted |
+| 019 | Ingestion is transactional per record | Accepted |
+| 020 | Deterministic proposals are accepted in bulk by a user | Accepted |
 
 ---
 
@@ -371,3 +374,64 @@ Statuses: `Proposed`, `Accepted`, `Superseded by ADR-xxx`.
 - Tests can select any actor by overriding `current_actor` or by setting `THREX_LOCAL_ACTOR`.
 
 **Revisit if.** The application is reachable by more than one person or from a network, which requires a new ADR on authentication.
+
+---
+
+## ADR-018 — Canonical form and content hash
+
+**Status:** Accepted · 2026-12-13 · Resolves OQ-002 · Recorded from `ingestion-contract.md` section 4. The "Revisit if" line is new.
+
+**Context.** ADR-011 and ADR-014 decide whether a record changed by comparing the hash of its payload with the latest version's. The hash must ignore differences that carry no meaning and react to every difference that does.
+
+**Decision.**
+- Keys are NFC-normalized and trimmed. String values are NFC-normalized and trimmed of leading and trailing whitespace, and an empty result becomes `null`. There is no case folding and no other rewriting.
+- Numbers and booleans from JSON sources are kept as parsed (`1` and `1.0` differ; a mapping may convert them). A CSV cell is always a string.
+- `content_hash` is the lowercase hex SHA-256 of the UTF-8 bytes of the canonical payload, serialized as compact JSON (separators `,` and `:`), keys sorted, non-ASCII characters not escaped.
+- The observation stores the canonical payload, so its hash can always be recomputed from the row itself.
+
+**Consequences.**
+- Key order, surrounding whitespace, and an empty cell versus a null never create a new version.
+- A column added to or removed from a source record is a change and creates a new version.
+- A change of case creates a new version, because nothing is case-folded.
+
+**Revisit if.** A source produces new versions from differences that carry no meaning (for example number formatting) that a connector mapping cannot absorb.
+
+---
+
+## ADR-019 — Ingestion is transactional per record
+
+**Status:** Accepted · 2026-12-13 · Resolves OQ-014 · Recorded from `ingestion-contract.md` sections 10 and 11. The "Revisit if" line is new.
+
+**Context.** One bad row must not block the import of the others, and a crash must leave something that can be repeated safely.
+
+**Decision.**
+- One ingestion run per imported file. The run ends `succeeded` (no row failed), `partial` (some rows failed, some succeeded or were unchanged) or `failed` (a file-level failure, or every row failed).
+- The unit of work is one record: its observation, sighting, match proposals and any entity created for it commit together under a savepoint. A failing record rolls back to its savepoint, is listed in the run's `stats.failures`, and the run continues.
+- Derivation is a separate step per observation, also under a savepoint.
+- A database guard that rejects a write is reported as an `integrity` failure. It signals a defect in the connector or mapping, and is never worked around or fixed by weakening the guard.
+- Re-importing is the retry: unchanged rows are no-ops. A crash leaves the run `running` with its committed records in place; an explicit admin operation, `close_stale_runs`, marks old ones `failed`. Nothing does this in the background (OQ-025).
+
+**Consequences.**
+- A run can finish `partial`, and the report says which rows failed and why.
+- A partial run is never the reference for the missing-records report (ADR-016).
+
+**Revisit if.** A source needs all-or-nothing imports, or savepoint overhead is measurable at realistic file sizes.
+
+---
+
+## ADR-020 — Deterministic proposals are accepted in bulk by a user
+
+**Status:** Accepted · 2026-12-13 · Resolves OQ-018 · Recorded from `ingestion-contract.md` section 13. The "Revisit if" line is new.
+
+**Context.** ADR-004 says nothing is accepted automatically. Deterministic proposals (`new_entity`, `record_identity`, `identifier_equality`, `carry_forward`, `name_exact_normalized`) would still be a chore to accept one by one on every import.
+
+**Decision.**
+- `bulk_accept_matches(run, methods, reason)` accepts the proposed matches created by the run whose method is in `methods` and which are the only proposal for their mention. The reason is mandatory. It needs a `user` actor, runs in one transaction, writes one event per match, and returns the counts and the mentions left for individual review.
+- Ambiguous mentions are reviewed individually: `review_match` for a single decision, and `resolve_mention` to accept one choice (an entity, or a new entity) and reject the other proposals for that mention in one transaction.
+- `derive` creates assertions only for observations whose mentions are all accepted, idempotently, and reports the observations still waiting.
+
+**Consequences.**
+- ADR-004 stands: a person still accepts every match. The cost is one action per run for the deterministic methods.
+- A `system` actor cannot call the bulk operation.
+
+**Revisit if.** Individual review stays the dominant cost (see ADR-015), which would call for a superseding ADR for ADR-004.
