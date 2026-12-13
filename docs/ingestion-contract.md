@@ -1,6 +1,6 @@
 # THREX — Ingestion contract
 
-Version 0.2 (complete draft) · 2026-10-17 · Status: Draft · Implements ADR-010, 011, 014, 015, 016
+Version 0.2 (complete draft) · 2026-10-17 · Status: Draft · Implements ADR-010, 011, 014, 015, 016, 018, 019, 020
 Sections 1 to 9 cover files, parsing, canonical form and hashing, observations, and connector mapping. Sections 10 to 15 cover runs, failure handling, sightings, review operations, module interfaces and conformance tests.
 
 The reference behaviour is `sample_data/glasshouse/validate_fixture.py`. Where this document and the validator disagree, this document wins and the validator is fixed.

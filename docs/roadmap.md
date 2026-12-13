@@ -8,7 +8,7 @@ Milestone 1 is the Glasshouse vertical slice: a complete, trustworthy path from 
 
 | Deliverable | Status |
 | --- | --- |
-| `decisions.md` (ADR-001 to 017) | Drafted |
+| `decisions.md` (ADR-001 to 020) | Drafted |
 | `domain-model.md`, `glossary.md` | Drafted |
 | `architecture.md` | Drafted |
 | `open-questions.md` | Drafted |
