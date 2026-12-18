@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "format": "csv",
+  "id_column": "po_id",
+  "event_time_column": "po_date",
+  "snapshot": "delta",
+  "mentions": [
+    {
+      "column": "buyer",
+      "entity_type": "company",
+      "name_column": "buyer",
+      "identifier_column": "buyer_reg_id"
+    },
+    {
+      "column": "supplier",
+      "entity_type": "company",
+      "name_column": "supplier",
+      "identifier_column": "supplier_reg_id"
+    }
+  ],
+  "rules": [
+    {
+      "rule": "supplies",
+      "subject": "supplier",
+      "predicate": "supplies",
+      "object": "buyer",
+      "status": "proposed",
+      "confidence": 0.7
+    },
+    {
+      "rule": "registered_in",
+      "subject": "supplier",
+      "predicate": "registered_in",
+      "value_column": "supplier_country",
+      "status": "proposed",
+      "confidence": 0.6
+    }
+  ]
+}

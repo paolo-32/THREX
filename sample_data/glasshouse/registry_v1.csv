@@ -1,0 +1,10 @@
+reg_id,name,country,incorporated,home_port,parent_reg_id,parent_since
+AIG-1001,Asterion Industrial Group,Cyprus,1998-05-12,,,
+NGA-2001,Northgate Assembly Ltd,United Kingdom,2005-03-21,,AIG-1001,2009-01
+SGA-2002,Southgate Assembly GmbH,Germany,2006-09-04,,AIG-1001,2012-09
+MER-3001,Meridian Components Ltd,Malta,2011-06-30,,,
+ORR-4001,Orrin Metals SA,Panama,2010-02-15,,,
+KES-5001,Kestrel Fasteners Ltd,Estonia,2004-10-08,,,
+BWL-3301,Brightwater Logistics Ltd,Ireland,2003-11-02,Port Amber,,
+BWS-7720,Brightwater Shipping GmbH,Germany,2008-07-19,,,
+HMS-6001,Helix Marine Services,Greece,1995-04-27,Port Helix,,

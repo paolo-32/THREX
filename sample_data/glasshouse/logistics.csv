@@ -1,0 +1,3 @@
+shipment_id,departed_on,carrier,shipper,origin,destination
+SHP-9001,2016-05-20,Brightwater Intl Freight,Orrin Metals SA,Port Helix,Port Amber
+SHP-9002,2016-06-02,Brightwater Shipping GmbH,Meridian Components Ltd,Port Amber,Port Helix
