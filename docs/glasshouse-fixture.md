@@ -1,8 +1,10 @@
 # THREX — Glasshouse fixture specification
 
-Version 0.1 · 2026-10-15 · Status: Accepted · Implements ADR-015; resolves OQ-006, OQ-010, OQ-015
+Version 0.2 · 2026-12-13 · Status: Accepted · Implements ADR-015; resolves OQ-006, OQ-010, OQ-015
 
-Glasshouse is the small, deterministic, fictional supply-chain dataset that validates THREX end to end. It contains duplicate entities, conflicting records, shared suppliers, temporal change, an unsubstantiated tip and a record that changes and then reverts. Every number below is produced by `sample_data/glasshouse/validate_fixture.py`, which loads the scenario through the real schema guards of `001_baseline.sql` (98 checks, all passing).
+Glasshouse is the small, deterministic, fictional supply-chain dataset that validates THREX end to end. It contains duplicate entities, conflicting records, shared suppliers, temporal change, an unsubstantiated tip and a record that changes and then reverts. Every number below was produced by the original `validate_fixture.py` (98 checks, all passing), which was lost (see the note below).
+
+**Rebuilt 2026-12.** The CSVs, `ground_truth.csv`, `golden.json` and `validate_fixture.py` were lost. The CSVs, the mappings and `ground_truth.csv` are rebuilt data, written to fit the rules and numbers in this document. The vocabulary is now migration 0004. `validate_fixture.py` is not rebuilt: the checkpoints in section 6 are targets, checked by the tests of the work packages as they land (observation counts in ingestion, the rest in matching, evidence and the acceptance pass). A throwaway loader written for the rebuild reproduced every checkpoint in section 6 and the neighborhood in section 7, but it is not part of the repository. `ground_truth.csv` has 36 rows instead of the original 35; the reason could not be recovered.
 
 ## 1. Files
 
@@ -12,12 +14,13 @@ Glasshouse is the small, deterministic, fictional supply-chain dataset that vali
 | `procurement.csv` | Six purchase orders (source `procurement`). |
 | `logistics.csv` | Two shipments (source `logistics`). |
 | `incidents.csv` | Two incident notes (source `incidents`). Evidence for analysts; no structured mentions in the MVP. |
-| `vocabulary.sql` | Entity types, predicates, seeded actors and sources (migration 002, after `001_baseline.sql`). |
-| `ground_truth.csv` | What each mention really refers to (35 rows, version-aware). The oracle for matching quality. |
+| `mappings/*.json` | One connector mapping per source (`ingestion-contract.md` section 6), meant for `source.configuration`. |
+| `vocabulary.sql` | Replaced by migration `0004_glasshouse_vocabulary.py` (entity types and predicates). The actors are seeded by migration 0003. |
+| `ground_truth.csv` | What each mention really refers to (36 rows; the `versions` column gives the version range of each row). The oracle for matching quality. |
 | `golden.json` | Expected counts and expected query results at each checkpoint. |
-| `validate_fixture.py` | Reference loader and checker. Executable specification, not production code. |
+| `validate_fixture.py` | Lost and not rebuilt (see the note above). |
 
-Run: `PGHOST=... PGUSER=... python3 -I validate_fixture.py` (needs `psycopg`; creates and drops a scratch UTF-8 database).
+There is no reference loader any more, so there is nothing to run here.
 
 ## 2. The world (ground truth)
 
@@ -106,7 +109,7 @@ A claim whose identity (subject, predicate, object, value, validity) matches a l
 | Idempotent re-import | registry_v1 imported twice | Second run: 0 created, 0 versioned, 9 unchanged. |
 | Reversible merge | Merge, unmerge, merge again | Assertions untouched by unmerge; survivors 13 → 14 → 13. |
 
-## 6. Checkpoints (verified)
+## 6. Checkpoints (targets)
 
 | Checkpoint | Observations | Entities (total / active / merged) | Matches | Assertions | Other |
 | --- | --- | --- | --- | --- | --- |
