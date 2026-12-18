@@ -17,7 +17,7 @@ def _scalar(url: URL, query: str) -> object:
 
 @pytest.mark.db
 def test_upgrade_to_head(migrated_db: URL):
-    assert _scalar(migrated_db, "SELECT version_num FROM alembic_version") == "0003"
+    assert _scalar(migrated_db, "SELECT version_num FROM alembic_version") == "0004"
     assert _scalar(migrated_db, "SELECT to_regclass('sighting')::text") == "sighting"
 
 
