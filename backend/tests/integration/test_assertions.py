@@ -10,7 +10,7 @@ from sqlalchemy import func, select, text
 from sqlalchemy.engine import URL
 from sqlalchemy.orm import Session
 
-from sqlhelpers import new_company, new_port, new_source_and_run, seed_vocabulary
+from sqlhelpers import new_company, new_port, new_source_and_run
 from threx.core.errors import Conflict, Forbidden, InvalidInput, NotFound
 from threx.evidence.assertions import (
     change_status,
@@ -35,8 +35,6 @@ pytestmark = pytest.mark.db
 @pytest.fixture
 def session(app_db: URL) -> Iterator[Session]:
     with get_session_factory()() as db_session:
-        seed_vocabulary(db_session)
-        db_session.commit()
         yield db_session
 
 

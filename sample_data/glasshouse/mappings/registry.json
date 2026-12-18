@@ -1,0 +1,85 @@
+{
+  "version": 1,
+  "format": "csv",
+  "id_column": "reg_id",
+  "event_time_column": null,
+  "snapshot": "full",
+  "mentions": [
+    {
+      "column": "name",
+      "entity_type": "company",
+      "name_column": "name",
+      "identifier_column": "reg_id"
+    },
+    {
+      "column": "parent_reg_id",
+      "entity_type": "company",
+      "identifier_column": "parent_reg_id"
+    },
+    {
+      "column": "home_port",
+      "entity_type": "port",
+      "name_column": "home_port"
+    }
+  ],
+  "rules": [
+    {
+      "rule": "name",
+      "subject": "name",
+      "predicate": "name",
+      "value_column": "name",
+      "status": "accepted",
+      "confidence": 0.95
+    },
+    {
+      "rule": "registration_number",
+      "subject": "name",
+      "predicate": "registration_number",
+      "value_column": "reg_id",
+      "status": "accepted",
+      "confidence": 0.95
+    },
+    {
+      "rule": "registered_in",
+      "subject": "name",
+      "predicate": "registered_in",
+      "value_column": "country",
+      "status": "accepted",
+      "confidence": 0.95
+    },
+    {
+      "rule": "incorporated_on",
+      "subject": "name",
+      "predicate": "incorporated_on",
+      "value_column": "incorporated",
+      "status": "accepted",
+      "confidence": 0.95
+    },
+    {
+      "rule": "located_in",
+      "subject": "name",
+      "predicate": "located_in",
+      "object": "home_port",
+      "evidence_columns": [
+        "home_port"
+      ],
+      "status": "accepted",
+      "confidence": 0.95
+    },
+    {
+      "rule": "owns",
+      "subject": "parent_reg_id",
+      "predicate": "owns",
+      "object": "name",
+      "valid_from_column": "parent_since",
+      "valid_precision": "month",
+      "evidence_columns": [
+        "parent_reg_id",
+        "parent_since"
+      ],
+      "when_changed": "replace_with_bounded_copy",
+      "status": "accepted",
+      "confidence": 0.95
+    }
+  ]
+}

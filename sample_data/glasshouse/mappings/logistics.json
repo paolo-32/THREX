@@ -1,0 +1,97 @@
+{
+  "version": 1,
+  "format": "csv",
+  "id_column": "shipment_id",
+  "event_time_column": "departed_on",
+  "snapshot": "delta",
+  "mentions": [
+    {
+      "column": "shipment_id",
+      "entity_type": "shipment",
+      "name_column": "shipment_id",
+      "always_new": true
+    },
+    {
+      "column": "carrier",
+      "entity_type": "company",
+      "name_column": "carrier"
+    },
+    {
+      "column": "shipper",
+      "entity_type": "company",
+      "name_column": "shipper"
+    },
+    {
+      "column": "origin",
+      "entity_type": "port",
+      "name_column": "origin"
+    },
+    {
+      "column": "destination",
+      "entity_type": "port",
+      "name_column": "destination"
+    }
+  ],
+  "rules": [
+    {
+      "rule": "name",
+      "subject": "shipment_id",
+      "predicate": "name",
+      "value_column": "shipment_id",
+      "status": "accepted",
+      "confidence": 0.8
+    },
+    {
+      "rule": "departed_on",
+      "subject": "shipment_id",
+      "predicate": "departed_on",
+      "value_column": "departed_on",
+      "status": "accepted",
+      "confidence": 0.8
+    },
+    {
+      "rule": "departs_from",
+      "subject": "shipment_id",
+      "predicate": "departs_from",
+      "object": "origin",
+      "evidence_columns": [
+        "origin"
+      ],
+      "status": "accepted",
+      "confidence": 0.8
+    },
+    {
+      "rule": "arrives_at",
+      "subject": "shipment_id",
+      "predicate": "arrives_at",
+      "object": "destination",
+      "evidence_columns": [
+        "destination"
+      ],
+      "status": "accepted",
+      "confidence": 0.8
+    },
+    {
+      "rule": "shipped_by",
+      "subject": "shipment_id",
+      "predicate": "shipped_by",
+      "object": "carrier",
+      "evidence_columns": [
+        "carrier"
+      ],
+      "status": "proposed",
+      "confidence": 0.7
+    },
+    {
+      "rule": "shipped_for",
+      "subject": "shipment_id",
+      "predicate": "shipped_for",
+      "object": "shipper",
+      "evidence_columns": [
+        "shipper"
+      ],
+      "status": "proposed",
+      "confidence": 0.7
+    }
+  ]
+}

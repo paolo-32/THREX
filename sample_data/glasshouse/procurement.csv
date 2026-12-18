@@ -1,0 +1,7 @@
+po_id,po_date,buyer,buyer_reg_id,supplier,supplier_reg_id,supplier_country,item
+PO-1001,2016-02-03,Northgate Assembly Ltd,NGA-2001,Kestrel Fasteners Ltd,KES-5001,Estonia,fasteners
+PO-1002,2016-02-17,Southgate Assembly GmbH,SGA-2002,Kestrel Fasteners Ltd,KES-5001,Estonia,fasteners
+PO-1003,2016-03-09,Northgate Assembly,,Meridian Components Limited,MER-3001,Malta,controllers
+PO-1004,2016-04-21,Southgate Assembly GmbH,SGA-2002,Orrin Metals SA,ORR-4001,Malta,aluminium ingots
+PO-1005,2016-05-05,Northgate Assembly Ltd,NGA-2001,Orrin Metals,,Malta,steel coil
+PO-1006,2016-06-14,Northgate Assembly Ltd,NGA-2001,Kestrel Fasteners Ltd,KES-5001,Estonia,fasteners

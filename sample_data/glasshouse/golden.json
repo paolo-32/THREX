@@ -1,0 +1,228 @@
+{
+  "fixture": "glasshouse",
+  "spec": "docs/glasshouse-fixture.md",
+  "note": "Targets taken from the fixture spec (sections 5 to 7). A checkpoint lists only the values the spec states for it.",
+  "imports": {
+    "S1": {
+      "file": "registry_v1.csv",
+      "created": 9,
+      "versioned": 0,
+      "unchanged": 0
+    },
+    "S1b": {
+      "file": "registry_v1.csv",
+      "created": 0,
+      "versioned": 0,
+      "unchanged": 9
+    },
+    "S2": {
+      "file": "procurement.csv",
+      "created": 6,
+      "versioned": 0,
+      "unchanged": 0
+    },
+    "S3": {
+      "file": "logistics.csv",
+      "created": 2,
+      "versioned": 0,
+      "unchanged": 0
+    },
+    "S4": {
+      "file": "incidents.csv",
+      "created": 2,
+      "versioned": 0,
+      "unchanged": 0
+    },
+    "S7": {
+      "file": "registry_v2.csv",
+      "created": 0,
+      "versioned": 2,
+      "unchanged": 7
+    },
+    "S8": {
+      "file": "registry_v3.csv",
+      "created": 0,
+      "versioned": 1,
+      "unchanged": 8
+    }
+  },
+  "checkpoints": {
+    "S1": {
+      "after": "registry_v1 imported and reviewed",
+      "observations": 9,
+      "entities": {
+        "total": 11,
+        "active": 11,
+        "merged": 0
+      },
+      "matches": 13,
+      "assertions": 42,
+      "evidence": 42,
+      "links": 44
+    },
+    "S1b": {
+      "after": "registry_v1 imported again",
+      "observations": 9,
+      "entities": {
+        "total": 11,
+        "active": null,
+        "merged": null
+      },
+      "matches": 13,
+      "assertions": 42
+    },
+    "S2": {
+      "after": "procurement imported and reviewed",
+      "observations": 15,
+      "entities": {
+        "total": 11,
+        "active": null,
+        "merged": null
+      },
+      "matches": 26,
+      "assertions": 48,
+      "matches_accepted_in_review": 12,
+      "matches_rejected_in_review": 1
+    },
+    "S3": {
+      "after": "logistics imported and reviewed",
+      "observations": 17,
+      "entities": {
+        "total": 14,
+        "active": null,
+        "merged": null
+      },
+      "matches": 36,
+      "assertions": 61,
+      "assertions_proposed": 10
+    },
+    "S4": {
+      "after": "incidents imported",
+      "observations": 19,
+      "entities": {
+        "total": 14,
+        "active": null,
+        "merged": null
+      },
+      "matches": 36,
+      "assertions": 61
+    },
+    "S5": {
+      "after": "analyst review and the unsubstantiated tip",
+      "assertions": 62,
+      "assertions_by_status": {
+        "accepted": 59,
+        "proposed": 3
+      },
+      "conflicts": 1,
+      "unsubstantiated": 1
+    },
+    "S6": {
+      "after": "merge of the duplicate Brightwater Logistics entity",
+      "entities": {
+        "total": 14,
+        "active": 13,
+        "merged": 1
+      },
+      "conflicts": 1
+    },
+    "S7": {
+      "after": "registry_v2 imported",
+      "observations": 21,
+      "matches": 39,
+      "assertions": 65,
+      "assertions_by_status": {
+        "accepted": 61,
+        "proposed": 3,
+        "superseded": 1
+      },
+      "rereview_queue": 1
+    },
+    "S8": {
+      "after": "registry_v3 imported",
+      "observations": 22,
+      "matches": 40,
+      "assertions": 65,
+      "rereview_queue": 1
+    },
+    "S9": {
+      "after": "Malta value of Orrin registered_in disputed",
+      "assertions": 65,
+      "assertions_by_status": {
+        "accepted": 60,
+        "disputed": 1,
+        "proposed": 3,
+        "superseded": 1
+      },
+      "conflicts": 0
+    },
+    "S10a": {
+      "after": "merge reversed",
+      "entities": {
+        "total": 14,
+        "active": 14,
+        "merged": 0
+      },
+      "assertions": 65
+    },
+    "S10b": {
+      "after": "merged again",
+      "entities": {
+        "total": 14,
+        "active": 13,
+        "merged": 1
+      },
+      "assertions": 65,
+      "evidence": 80,
+      "links": 87
+    }
+  },
+  "matching_quality": {
+    "oracle": "ground_truth.csv",
+    "false_merges": 0,
+    "split_entities_before_merge": 1,
+    "split_entities_after_merge": 0
+  },
+  "queries": {
+    "unsubstantiated": [
+      "Asterion Industrial Group owns Orrin Metals SA"
+    ],
+    "conflict_before_dispute": "Orrin Metals SA registered_in: Panama (registry) against Malta (PO-1004, PO-1005)",
+    "bounded_ownership": {
+      "assertion": "Asterion Industrial Group owns Southgate Assembly GmbH",
+      "valid": "[2012-09, 2015-07)",
+      "precision": "month",
+      "evidence_cells": 4,
+      "observation_versions": 2
+    },
+    "shared_supplier": {
+      "assertion": "Kestrel Fasteners Ltd supplies Northgate Assembly Ltd",
+      "evidence": [
+        "PO-1001",
+        "PO-1006"
+      ],
+      "assertions_for_the_pair": 1
+    }
+  },
+  "neighborhood": {
+    "start": "Orrin Metals SA",
+    "state": "S10b",
+    "depth_1": [
+      "Asterion Industrial Group owns Orrin Metals SA (proposed, unsubstantiated)",
+      "Orrin Metals SA owns Southgate Assembly GmbH (accepted, from 2015-07)",
+      "Orrin Metals SA supplies Northgate Assembly Ltd (proposed)",
+      "Orrin Metals SA supplies Southgate Assembly GmbH (proposed)",
+      "SHP-9001 shipped for Orrin Metals SA (accepted)"
+    ],
+    "depth_2_adds": [
+      "Asterion Industrial Group owns Northgate Assembly Ltd",
+      "Asterion Industrial Group owns Southgate Assembly GmbH (until 2015-07)",
+      "Kestrel Fasteners Ltd supplies Northgate Assembly Ltd",
+      "Kestrel Fasteners Ltd supplies Southgate Assembly GmbH",
+      "Meridian Components Ltd supplies Northgate Assembly Ltd",
+      "SHP-9001 departs from Port Helix",
+      "SHP-9001 arrives at Port Amber",
+      "SHP-9001 shipped by Brightwater Logistics Ltd (through the merge)"
+    ]
+  }
+}

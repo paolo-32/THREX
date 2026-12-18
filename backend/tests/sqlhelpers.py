@@ -1,8 +1,8 @@
 """SQL helpers for tests that need rows owned by other work packages.
 
 `evidence` owns neither sources, runs, entities nor assertions' creation logic yet,
-so tests build them with plain SQL. The vocabulary below is test data only: the
-real one comes with the Glasshouse migration (ADR-015).
+so tests build them with plain SQL. The vocabulary (entity types and predicates)
+comes from migration 0004 (ADR-015), so every test database already has it.
 """
 
 from uuid import UUID
@@ -13,27 +13,6 @@ from sqlalchemy.orm import Session
 
 def _system_actor(session: Session) -> UUID:
     return session.execute(text("SELECT id FROM actor WHERE name = 'system'")).scalar_one()
-
-
-def seed_vocabulary(session: Session) -> None:
-    """Two entity types and four predicates, named as in glasshouse-fixture.md."""
-    session.execute(
-        text(
-            "INSERT INTO entity_type (name, description)"
-            " VALUES ('company', 'test'), ('port', 'test')"
-        )
-    )
-    session.execute(
-        text(
-            "INSERT INTO predicate (name, kind, subject_types, object_types, value_type,"
-            "                       cardinality, is_identifier, description) VALUES"
-            " ('owns', 'relationship', '{company}', '{company}', NULL, 'multi', false, 't'),"
-            " ('located_in', 'relationship', '{company}', '{port}', NULL, 'single', false, 't'),"
-            " ('registered_in', 'attribute', '{company}', NULL, 'string', 'single', false, 't'),"
-            " ('registration_number', 'attribute', '{company}', NULL, 'string', 'single',"
-            "  true, 't')"
-        )
-    )
 
 
 def new_source_and_run(session: Session, source_name: str) -> tuple[UUID, UUID]:

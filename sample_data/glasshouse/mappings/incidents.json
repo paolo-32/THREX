@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "format": "csv",
+  "id_column": "incident_id",
+  "event_time_column": "report_date",
+  "snapshot": "delta",
+  "mentions": [],
+  "rules": []
+}
