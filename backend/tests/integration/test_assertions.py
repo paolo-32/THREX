@@ -592,7 +592,7 @@ def test_a_bad_end_date_is_rejected_and_nothing_changes(
     assert _count(session, "owns") == 1
 
 
-def test_an_already_bounded_or_disputed_assertion_cannot_be_bounded_again(
+def test_a_superseded_rejected_or_already_bounded_assertion_cannot_be_bounded(
     session: Session, system: Actor, analyst: Actor, acme, beta, evidence_ids
 ):
     old = _open_ownership(session, system, acme, beta, evidence_ids)
@@ -608,12 +608,45 @@ def test_an_already_bounded_or_disputed_assertion_cannot_be_bounded_again(
             session, copy.id, valid_to=date(2014, 1, 1), evidence_ids=[], actor=system, reason="x"
         )
 
-    other = upsert_claim(session, _owns(beta, acme), [], system).assertion
-    change_status(session, other.id, "disputed", analyst, "conflict")
-    with pytest.raises(Conflict):  # disputed
+    other = upsert_claim(session, _owns(beta, acme, status="proposed"), [], system).assertion
+    change_status(session, other.id, "rejected", analyst, "wrong")
+    with pytest.raises(Conflict):  # rejected
         replace_with_bounded_copy(
             session, other.id, valid_to=date(2015, 7, 1), evidence_ids=[], actor=system, reason="x"
         )
+
+
+def test_a_disputed_assertion_is_replaced_by_a_proposed_copy(
+    session: Session, system: Actor, analyst: Actor, acme, beta, evidence_ids
+):
+    old = _open_ownership(session, system, acme, beta, evidence_ids)
+    change_status(session, old.id, "disputed", analyst, "conflicting source")
+    session.commit()
+
+    copy = replace_with_bounded_copy(
+        session,
+        old.id,
+        valid_to=date(2015, 7, 1),
+        evidence_ids=[evidence_ids[2]],
+        actor=system,
+        reason="parent changed",
+    )
+    session.commit()
+    session.expire_all()
+
+    assert session.get(Assertion, old.id).status == "superseded"
+    copy = session.get(Assertion, copy.id)
+    assert (copy.status, copy.supersedes_id, copy.valid_to) == (
+        "proposed",
+        old.id,
+        date(2015, 7, 1),
+    )
+    assert copy.confidence == Decimal("0.900")
+    assert [(e.from_status, e.to_status) for e in _events(session, copy.id)] == [(None, "proposed")]
+    links = session.scalars(
+        select(AssertionEvidence).where(AssertionEvidence.assertion_id == copy.id)
+    ).all()
+    assert {link.evidence_id for link in links} == set(evidence_ids)
 
 
 # --- find_conflicts ----------------------------------------------------------
