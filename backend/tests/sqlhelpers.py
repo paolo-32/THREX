@@ -15,14 +15,18 @@ def _system_actor(session: Session) -> UUID:
     return session.execute(text("SELECT id FROM actor WHERE name = 'system'")).scalar_one()
 
 
-def new_source_and_run(session: Session, source_name: str) -> tuple[UUID, UUID]:
-    actor = _system_actor(session)
-    source_id = session.execute(
+def new_source(session: Session, source_name: str) -> UUID:
+    return session.execute(
         text(
             "INSERT INTO source (name, source_type, created_by) VALUES (:n, 'csv', :a) RETURNING id"
         ),
-        {"n": source_name, "a": actor},
+        {"n": source_name, "a": _system_actor(session)},
     ).scalar_one()
+
+
+def new_source_and_run(session: Session, source_name: str) -> tuple[UUID, UUID]:
+    actor = _system_actor(session)
+    source_id = new_source(session, source_name)
     run_id = session.execute(
         text("INSERT INTO ingestion_run (source_id, started_by) VALUES (:s, :a) RETURNING id"),
         {"s": source_id, "a": actor},
