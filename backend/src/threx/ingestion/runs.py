@@ -24,6 +24,7 @@ FailureCode = Literal[
     "bad_event_time",
     "mapping_error",
     "integrity",
+    "write_failed",
 ]
 
 MAX_FAILURES: Final = 100
