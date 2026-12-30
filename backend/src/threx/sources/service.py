@@ -5,7 +5,7 @@ Permission checks belong to the API endpoints.
 """
 
 import hashlib
-from typing import Any
+from typing import Any, Literal
 
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -100,4 +100,20 @@ def store_artifact(
         if winner is None:
             raise
         return winner
+    return artifact
+
+
+def set_extraction_status(
+    session: Session, artifact: Artifact, status: Literal["done", "failed"]
+) -> Artifact:
+    """Record whether the file could be parsed (ingestion-contract.md section 2).
+
+    The latest parse decides, so a file that failed once can become `done`, for example
+    after its mapping was fixed. The database lets only this column of an artifact change.
+    """
+    if status not in ("done", "failed"):
+        raise InvalidInput("extraction status must be done or failed")
+    if artifact.extraction_status != status:
+        artifact.extraction_status = status
+        session.flush()
     return artifact
